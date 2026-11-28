@@ -2413,6 +2413,58 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   To be checked on the first deploys: sign-in works on a preview and on
   production
 
+- 2026-11-28: Cyrillic search on production (US-6, M7; closes the "to verify
+  on the production database at the M7 deploy" in the 2026-11-16 search
+  entry). Measured on the production database: PostgreSQL 18.7,
+  `datcollate` and `datctype` `C.UTF-8`, `datlocprovider` `builtin`,
+  `datlocale` `C.UTF-8`. `'Привіт' ILIKE '%ПРИВІТ%'` is true, and so are the
+  Ukrainian-specific letters both ways: `Їжак`/`їжак`, `Ґанок`/`ґанок`,
+  `Єва`/`єва`. Nothing changes in the code or the db tests
+- 2026-11-28: forged `X-Forwarded-For` on production (US-0, M7; closes the
+  "to be checked on the deploy" in the 2026-11-26 client IP entry). Checked
+  on production, not on a preview as that entry planned. A failed sign-in
+  sent with `curl` and `X-Forwarded-For: 203.0.113.7--url` (a typo in the
+  test, still a forged value; `curl -v` shows exactly this header was
+  sent): the `RateLimitEvent` IP key is the client's real IP, and there are
+  0 rows with a key like `'203.0.113.7%'`. So Vercel overwrites
+  `x-forwarded-for` without a proxy in front of it too; the "reasoning" in
+  the 2026-11-26 entry is now measured
+- 2026-11-28: advisory lock through the Neon pooler (US-0, US-7, M7; closes
+  the "to be checked on the deploy" in the 2026-11-26 atomic rate-limit
+  check entry). Measured with the production pooled URL and two sessions on
+  different backends: session A took `pg_advisory_xact_lock` in an open
+  transaction; session B, with `lock_timeout` 2 s, waited and got `55P03`
+  after 2040 ms; after `COMMIT` in A, B took the lock in 39 ms. So a
+  transaction-level advisory lock works through PgBouncer in transaction
+  mode, and `lock_timeout` bounds the wait there as in the db test
+- 2026-11-28: the sign-out log line on Vercel (M7; follows the 2026-11-27
+  sign-out entry). Checked in the source, not reproduced: in better-auth
+  1.7.16, `dist/api/routes/sign-out.mjs:52` logs "Failed to delete session"
+  through `ctx.context.logger.error`, which the `@better-auth/core` logger
+  writes with `console.error` and the prefix `ERROR [Better Auth]:`; a line
+  with that prefix has already been seen in the Vercel runtime logs, so the
+  failure should be visible there (reasoning). Reproducing it needs a
+  failing production database, so it wasn't done
+- 2026-11-28: security headers and the not-found response on production,
+  signed in (M7; follows the 2026-11-27 security headers entry, which
+  checked a preview, and the 2026-11-02 soft 404 entry). Measured:
+  `/nope` returns 404; `/applications/nope` returns 200 with
+  `<meta name="robots" content="noindex">` (the accepted soft 404). Both
+  responses carry the exact CSP from the 2026-11-27 entry,
+  `X-Content-Type-Options: nosniff` and
+  `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
+- 2026-11-28: one `08P01` "Authentication timed out" (M7; observation,
+  closed). Seen once, on the first request after the first production
+  deploy (2026-11-27, about 22:33 UTC): `prisma.session.findFirst` failed
+  with P2039 / `DriverAdapterError` from Neon; the user noticed nothing.
+  The Neon Monitoring chart showed "Endpoint Inactive" at 10:33 pm; the
+  chart's time zone wasn't confirmed, so matching it to 22:33 UTC is
+  reasoning. The following cold starts (including one from Idle on
+  2026-11-28) had no error, it couldn't be reproduced, and the Hobby runtime
+  logs no longer hold the entry. Hypothesis (reasoning, not checked): the
+  compute's first wake-up. No change; a repeat will show up in the error
+  monitoring still to be set up in M7 (section 6)
+
 ## 11. End-to-end verification
 
 - Create an application, open its detail page, change its status, reload the
