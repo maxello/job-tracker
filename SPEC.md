@@ -2464,6 +2464,10 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   logs no longer hold the entry. Hypothesis (reasoning, not checked): the
   compute's first wake-up. No change; a repeat will show up in the error
   monitoring still to be set up in M7 (section 6)
+- 2026-11-28: sign-in on the deploys (US-0, M7; closes the "to be checked on
+  the first deploys" at the end of the 2026-11-27 Vercel environment
+  variables entry). Checked manually: on production, sign-up, sign-out and
+  sign-in work (2026-11-27); on a preview, sign-in works
 
 ## 11. End-to-end verification
 
