@@ -4,7 +4,11 @@ import { PrismaClient } from "@/generated/prisma/client";
 function createClient() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("DATABASE_URL is not set");
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  // Bounds both the wait in the pool's queue and opening a new connection
+  // (SPEC.md decision log, 2026-11-28, connection timeout).
+  return new PrismaClient({
+    adapter: new PrismaPg({ connectionString, connectionTimeoutMillis: 5000 }),
+  });
 }
 
 // Reuse one client across hot reloads in development.
