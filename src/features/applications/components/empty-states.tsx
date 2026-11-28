@@ -34,7 +34,8 @@ export function AllArchived({
   );
 }
 
-// State 3: no applications at all.
+// State 3: no applications at all. The link goes forward, like "New
+// application" (SPEC section 7).
 export function NoApplications({ focusable }: { focusable?: boolean } = {}) {
   return (
     <div className={emptyBox}>
@@ -43,6 +44,7 @@ export function NoApplications({ focusable }: { focusable?: boolean } = {}) {
       </p>
       <Link
         href="/applications/new"
+        transitionTypes={["nav-forward"]}
         className="button-ink mt-4 px-4 py-2 text-sm"
       >
         Add your first application

@@ -741,12 +741,14 @@ lives in `src/lib/auth.ts`.
     navigation keeps the current list until the new one arrives, and
     nothing moves
   - Forward navigation (a list row, a board card's company link, Edit, "New
-    application" on `/` and `/board`) slides the old content out to the left
+    application" and the "Add your first application" empty state on `/`
+    and `/board`) slides the old content out to the left
     and the new content in from the right, by the slide offset, with a fade;
     back navigation (the back link on the detail, edit, new and not-found
     pages, Cancel)
     slides the other way. The header doesn't move. The "Views" links, the
-    empty-state links, the browser's back and forward, and the redirects
+    other empty-state links ("Clear filters", "Show archived"), the
+    browser's back and forward, and the redirects
     after create, Save and Delete carry no direction and don't slide
   - Between `/` and `/board` ("Views") the content crossfades, also when the
     page comes back from the router's cache
@@ -816,6 +818,14 @@ lives in `src/lib/auth.ts`.
   2026-11-20, "focus after navigation"). Deferred to a later milestone, not
   the back-link focus branch: our own route announcement (for example a
   live region filled from the page's title once it has streamed in)
+- Why does the first `/sign-in` → `/sign-up` navigation after Sign out
+  start a view transition? Measured in Chromium (production build, 2 of 2
+  runs): one untyped transition whose only animation is
+  `::view-transition-old(root)` fading out in 250ms, so the old page fades
+  over the new one; the next sign-in ↔ sign-up navigations start none.
+  Neither page has a `<PageTransition>`, so `transitionTypes` can't fix
+  it. Cause unknown; not fixed (decision log, 2026-11-28, "Add your first
+  application")
 
 ## 10. Decision log
 
@@ -2487,6 +2497,22 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   `runtime/client.js`). That background wait had no bound and is now
   bounded by the 5 s. Rejected: 3000 (little margin for a slow wake-up),
   10000 (a long wait in a real outage), the defaults (no bound)
+- 2026-11-28: "Add your first application" goes forward (section 7, M5
+  motion; changes the 2026-11-20 decision that every empty-state link is
+  untyped). The link sits on `/` and `/board`, whose untyped navigations
+  crossfade, and leads to `/applications/new`, which has no untyped
+  animation: the old content faded out over the new page, shown at once
+  (measured in Chromium, production build: one untyped transition with
+  `::view-transition-old` fade-outs and no `::view-transition-new`
+  animation, from `/` and from `/board`). It now carries `nav-forward`,
+  like "New application", which leads to the same page. "Clear filters"
+  and "Show archived" stay untyped: they stay on `/` (no transition) or go
+  from `/board` to `/` (crossfade, old and new both fade), measured. The
+  browser's back and forward between `/` and `/applications/new` start no
+  transition (measured). The sign-in ↔ sign-up overlap seen while
+  measuring has another cause and is a section 9 question. Rejected:
+  `untyped="crossfade"` on `/applications/new` (it would also change the
+  other untyped navigations to that page)
 
 ## 11. End-to-end verification
 
