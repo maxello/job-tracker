@@ -2473,8 +2473,8 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   `fra1` the network path is shorter, so these are an upper bound. 5000 is
   about 3.5 times the worst cold start and far below Vercel's max function
   duration (Hobby with Fluid compute: 300 s default and maximum, Vercel
-  docs, functions/limitations; that the project runs on Fluid compute is
-  an assumption, it is the default for new projects). On a timeout pg
+  docs, functions/limitations; Fluid compute is on in this project, checked
+  in the Vercel project settings on 2026-11-28). On a timeout pg
   throws a plain `Error` with no `code` ("Connection terminated due to
   connection timeout" or "timeout exceeded when trying to connect"), which
   the adapter rethrows as is (source; measured against an unreachable
