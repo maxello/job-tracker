@@ -798,13 +798,6 @@ lives in `src/lib/auth.ts`.
 
 ## 9. Open questions
 
-- Should the database pool bound how long a query waits for a connection
-  (M7)? `src/lib/db.ts` passes only `connectionString`, so the pg pool uses
-  its defaults: 10 connections and no `connectionTimeoutMillis`, so a
-  checkout waits with no bound (source: `pg-pool`). This holds for every
-  query in the app, not only the rate-limit cleanup; interactive
-  transactions are bounded by Prisma's `maxWait`. To be decided in a
-  separate change
 - Should the install scripts be allowed explicitly? npm warns during the
   Vercel install that the install scripts of `prisma`, `@prisma/engines`
   and `unrs-resolver` are "not yet covered by allowScripts". Today they run
@@ -2468,6 +2461,32 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   the first deploys" at the end of the 2026-11-27 Vercel environment
   variables entry). Checked manually: on production, sign-up, sign-out and
   sign-in work (2026-11-27); on a preview, sign-in works
+- 2026-11-28: connection timeout (M7; closes the section 9 pool question).
+  `src/lib/db.ts` passes `connectionTimeoutMillis: 5000` to the pg pool
+  (the pool size stays at the default 10). In `pg-pool` 3.14.0 the timeout
+  bounds both waits: a checkout queued behind a busy pool, and opening a
+  new connection (`index.js:206-262`). `PrismaPg` (`@prisma/adapter-pg`
+  7.10.1) takes a `pg.PoolConfig` and passes it to `new pg.Pool` as is
+  (source). Measured on 2026-11-28 from the user's PC to the production
+  pooler, 3 runs: a new connection to a sleeping compute took 960, 1058
+  and 1408 ms, to an active one 238–253 ms, `SELECT 1` about 40 ms; from
+  `fra1` the network path is shorter, so these are an upper bound. 5000 is
+  about 3.5 times the worst cold start and far below Vercel's max function
+  duration (Hobby with Fluid compute: 300 s default and maximum, Vercel
+  docs, functions/limitations; that the project runs on Fluid compute is
+  an assumption, it is the default for new projects). On a timeout pg
+  throws a plain `Error` with no `code` ("Connection terminated due to
+  connection timeout" or "timeout exceeded when trying to connect"), which
+  the adapter rethrows as is (source; measured against an unreachable
+  address): it is a database failure like any other, so pages show
+  `error.tsx` and actions their generic message, with the real error in
+  the server log (reasoning from the existing handlers, not run).
+  Interactive transactions: Prisma's `maxWait` (2 s) still fires first,
+  with P2028 as before; the abandoned `startTransaction` keeps waiting in
+  the pool and Prisma rolls it back once it gets a connection (source,
+  `runtime/client.js`). That background wait had no bound and is now
+  bounded by the 5 s. Rejected: 3000 (little margin for a slow wake-up),
+  10000 (a long wait in a real outage), the defaults (no bound)
 
 ## 11. End-to-end verification
 
