@@ -598,6 +598,38 @@ for (const motion of ["no-preference", "reduce"] as const) {
         "transitions on a filter navigation",
       ).toEqual([]);
     });
+
+    test(`M18 §7 Motion (${motion}): "Add your first application" goes forward from the list and the board`, async ({
+      page,
+    }) => {
+      // The fresh user has no applications, so "/" and "/board" show the
+      // "No applications yet." empty state (decision log 2026-11-28).
+      const addFirst = main(page).getByRole("link", {
+        name: "Add your first application",
+        exact: true,
+      });
+      await expect(addFirst).toBeVisible();
+      const fromList = await recordNavigation(
+        page,
+        () => addFirst.click(),
+        pageHeading(page, "New application"),
+      );
+      expectDirectional(fromList, "forward", motion);
+
+      await backLink(page, "Applications").click();
+      await expect(pageHeading(page, "Applications")).toBeVisible();
+      await views(page)
+        .getByRole("link", { name: "Board", exact: true })
+        .click();
+      await expect(pageHeading(page, "Board")).toBeVisible();
+      await expect(addFirst).toBeVisible();
+      const fromBoard = await recordNavigation(
+        page,
+        () => addFirst.click(),
+        pageHeading(page, "New application"),
+      );
+      expectDirectional(fromBoard, "forward", motion);
+    });
   });
 }
 
