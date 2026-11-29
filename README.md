@@ -6,7 +6,7 @@ Live demo: https://job-tracker-rho-gules.vercel.app
 
 ## Demo
 
-VIDEO_URL
+https://github.com/user-attachments/assets/0ff474df-96e2-4204-af72-9190b7de7662
 
 ## Screenshots
 
