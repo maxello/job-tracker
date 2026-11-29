@@ -2535,14 +2535,16 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   with a validation error. Accepted while only the project owner can read
   the logs: any data that could leak there is data the owner already
   reads in the database. Revisit when logs go to a log drain or a
-  third-party service, or someone else gets access: then log through one
+  third-party service, or someone else gets access (the M7 error
+  monitoring in section 6 is such a case if it sends errors to a
+  third-party service: do this together with it): then log through one
   helper that keeps only name, code, meta and stack frames, drops the
   message for `PrismaClientValidationError`, routes Better Auth through
   its `logger.log` option (1.7.16, `@better-auth/core`
   `init-options.d.mts:1277`), with a test that validation-error arguments
   never reach the log. Rejected: logging only name and code everywhere
-  (loses the stack and cause that diagnosed P1001, and misses Better
-  Auth's own logs)
+  (loses the stack and cause that diagnosed the 2026-11-28 `08P01` entry,
+  and misses Better Auth's own logs)
 
 ## 11. End-to-end verification
 
