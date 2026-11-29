@@ -2513,6 +2513,36 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   measuring has another cause and is a section 9 question. Rejected:
   `untyped="crossfade"` on `/applications/new` (it would also change the
   other untyped navigations to that page)
+- 2026-11-29: error objects in server logs (M7; observation and accepted
+  risk). The 10 handlers that log a whole error object (applications
+  create, update, delete, archive/unarchive, status change; sign-up,
+  sign-in, sign-out; the session read in `current-user.ts` and
+  `redirect-if-signed-in.tsx`) stay as they are. Measured on 2026-11-29 in
+  dev against an unreachable database, with a throwaway account: every
+  page failed while reading the session and showed `error.tsx`; the log
+  held no email, password, session cookie or token, company name or
+  database URL, only the unreachable host inside Prisma's "Can't reach
+  database server" message. Only the session-read label appeared: no
+  Server Action ran, because each one reads the session first. Source
+  (Prisma 7.10.1 `runtime/client.js`, `@prisma/adapter-pg` 7.10.1
+  `dist/index.js`): unique, length and foreign-key errors carry only field
+  or column names; a connection error carries no query arguments; a
+  `PrismaClientValidationError` message renders the call's arguments with
+  their values, also in production (only the source lines around the call
+  are dev-only). Zod validates input before Prisma, so that error needs a
+  bug in our code (reasoning). Better Auth logs its own errors
+  (`ERROR [Better Auth]:`), outside these handlers; it was not measured
+  with a validation error. Accepted while only the project owner can read
+  the logs: any data that could leak there is data the owner already
+  reads in the database. Revisit when logs go to a log drain or a
+  third-party service, or someone else gets access: then log through one
+  helper that keeps only name, code, meta and stack frames, drops the
+  message for `PrismaClientValidationError`, routes Better Auth through
+  its `logger.log` option (1.7.16, `@better-auth/core`
+  `init-options.d.mts:1277`), with a test that validation-error arguments
+  never reach the log. Rejected: logging only name and code everywhere
+  (loses the stack and cause that diagnosed P1001, and misses Better
+  Auth's own logs)
 
 ## 11. End-to-end verification
 
