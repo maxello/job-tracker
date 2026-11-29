@@ -723,7 +723,7 @@ time (decision log 2026-11-26).
 | Data    | Postgres on Neon via Prisma: User, Session, Account, Verification, Application, StatusChange, RateLimitEvent                                         |
 | Access  | Better Auth (email + password, database sessions) + owner check on every request through a data access layer                                         |
 | AI      | Claude API, called from server code only (M6)                                                                                                        |
-| Quality | Vitest (unit), Playwright (e2e); from M7: CI and error monitoring                                                                                    |
+| Quality | Vitest (unit), Playwright (e2e); from M7: CI and error monitoring (decision log 2026-11-29, "error monitoring")                                      |
 | Deploy  | From M7: Vercel, preview deployment for every PR, previews share one `preview` branch in the dev Neon project; production is a separate Neon project |
 
 Code layout: `src/features/applications/` and `src/features/auth/`, each with
@@ -2473,8 +2473,9 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   reasoning. The following cold starts (including one from Idle on
   2026-11-28) had no error, it couldn't be reproduced, and the Hobby runtime
   logs no longer hold the entry. Hypothesis (reasoning, not checked): the
-  compute's first wake-up. No change; a repeat will show up in the error
-  monitoring still to be set up in M7 (section 6)
+  compute's first wake-up. No change; a repeat is visible only for 1 hour in
+  the runtime logs (12 hours in Observability), see the 2026-11-29 "error
+  monitoring" entry
 - 2026-11-28: sign-in on the deploys (US-0, M7; closes the "to be checked on
   the first deploys" at the end of the 2026-11-27 Vercel environment
   variables entry). Checked manually: on production, sign-up, sign-out and
@@ -2631,6 +2632,29 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   current session. Accepted: the header and the action use the current
   session. Rejected: a timestamp
   guard against stale messages; handling `pageshow` with `persisted`
+- 2026-11-29: error monitoring (M7; closes the "monitoring" item of M7 in
+  section 8 and the section 6 "from M7: CI and error monitoring"). Decision:
+  Vercel's built-in Observability and runtime logs, no third-party service,
+  no code change. Measured on 2026-11-29: Observability on production
+  showed Error 0% and Timeout 0%; the runtime logs filtered by level Error
+  were empty (no traffic besides the owner). From the Vercel docs
+  (logs/runtime, observability, observability-plus, drains, alerts; read
+  2026-11-29): Hobby keeps runtime logs for 1 hour and Observability data
+  for 12 hours, with an error-rate graph but no breakdown by path; log
+  drains and alerts are Pro/Enterprise only. `console.error` goes to
+  stderr, shown as level error; a line with the `ERROR [Better Auth]:`
+  prefix was already seen there (2026-11-28 "the sign-out log line on
+  Vercel" entry). Why not `onRequestError` (Next docs, `instrumentation.md`
+  in the installed version): it fires only for errors the Next server
+  captures; our 12 `console.error` sites in 5 files handle their errors and
+  return a generic message, so it wouldn't see them (reasoning from the
+  docs). Accepted: an error is visible for 1 hour in the logs and 12 hours
+  in Observability; nobody is notified. Rejected: a third-party service
+  (Sentry or similar) now (a new package, a secret, and the log-sanitizing
+  helper the 2026-11-29 "error objects in server logs" entry requires
+  before logs go to a third party); `onRequestError` alone. Revisit when
+  the app has users other than the owner or real traffic: then a
+  third-party service together with that helper
 
 ## 11. End-to-end verification
 
