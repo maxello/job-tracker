@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getSession } from "../queries";
+import { AccountSync } from "./account-sync";
 import { SignOutButton } from "./sign-out-button";
 
 const linkClass = "button-quiet px-3 py-1.5 text-sm whitespace-nowrap";
@@ -10,9 +11,17 @@ const linkClass = "button-quiet px-3 py-1.5 text-sm whitespace-nowrap";
 export async function UserMenu({ menuId }: { menuId: string }) {
   const session = await getSession();
 
+  // The open-tabs sync lives here because UserMenu already reads the session
+  // inside the layout's <Suspense>, so it needs no second read or boundary, and
+  // it re-renders with the new session after a Server Action redirect. One
+  // element, the first child in both branches: React keeps the same instance
+  // across a sign-in or sign-out, so the userId change (not a remount) posts.
+  const accountSync = <AccountSync userId={session?.user.id ?? null} />;
+
   if (!session) {
     return (
       <>
+        {accountSync}
         <Link href="/sign-in" className={linkClass}>
           Sign in
         </Link>
@@ -27,6 +36,7 @@ export async function UserMenu({ menuId }: { menuId: string }) {
 
   return (
     <>
+      {accountSync}
       <div className="hidden min-w-0 items-center gap-2 sm:flex">
         <p className="min-w-0 truncate font-mono text-xs text-muted">
           <span className="sr-only">Signed in as </span>
