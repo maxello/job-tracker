@@ -2545,6 +2545,32 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   never reach the log. Rejected: logging only name and code everywhere
   (loses the stack and cause that diagnosed the 2026-11-28 `08P01` entry,
   and misses Better Auth's own logs)
+- 2026-11-29: npm audit (M7; accepted, no package changes). `npm audit`
+  reports 10 packages (3 high, 7 moderate), which come down to two
+  advisories (measured on 2026-11-29). `effect` ReDoS in
+  `Schema.TemplateLiteral` (GHSA-7589-6fvf-x4pw, high, `<=3.22.0`):
+  `prisma` 7.10.1 → `@prisma/config` 7.10.1 → `effect` 3.20.0. It runs
+  only in the Prisma CLI (build and `prisma migrate deploy`), on our own
+  `prisma.config.ts`; the built server output under `.next/server` doesn't
+  contain `@prisma/config` (grep). `npm audit --omit=dev` still lists it
+  because `@prisma/client` and `better-auth` declare `prisma` as a peer
+  dependency. npm's fix is `prisma@6.12.0`, a major downgrade; the latest
+  `@prisma/config` still depends on `effect` 3.20.0, so there is no
+  upstream fix yet. `minimatch` denial of service (GHSA-g3hv-75wg-m249,
+  moderate, `>=7.0.0 <11.0.1`): `typescript-eslint` →
+  `@typescript-eslint/typescript-estree` → `minimatch` 10.2.6, used only
+  by ESLint locally and in CI on our own glob patterns; `npm audit fix`
+  would update it without breaking changes. Both need an
+  attacker-controlled string, and both inputs live in the repo
+  (reasoning). Accepted: no runtime path, and a lockfile change a day
+  before the portfolio deadline risks more than it fixes. Revisit when
+  Prisma ships `@prisma/config` with `effect` above 3.22.0 or we upgrade
+  Prisma, at the next `eslint-config-next` / `typescript-eslint` upgrade,
+  or when `npm audit` reports a package that the built server output
+  contains. Rejected: `npm audit fix --force` (downgrades Prisma to 6), an
+  `overrides` entry for `effect` (forces a version `@prisma/config` wasn't
+  released with), `npm audit fix` for `minimatch` alone (no runtime gain
+  for a lockfile change now)
 
 ## 11. End-to-end verification
 
