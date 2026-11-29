@@ -47,6 +47,15 @@ _Mobile, dark theme._
 - Anthropic SDK (Claude API)
 - Deployed on Vercel, CI on GitHub Actions
 
+## How I built it with an AI agent
+
+I built it with Claude Code. [SPEC.md](SPEC.md) was the source of truth. Every feature had a reviewed plan before any code, and every test had to be seen failing before it counted. Independent reviewer subagents checked the work, and hooks and CI checked it automatically.
+
+- 362 commits on `main`, 91 merged PRs (measured on 2026-11-29)
+- Independent reviewers, 9 PRs (#53–#62): 17 real findings, 0 false positives in the final review rounds (counted per PR during the work)
+
+What didn't work: rules that lived only in text, with nothing to check them, kept being broken. Full write-up: [docs/case-study.md](docs/case-study.md).
+
 ## Running locally
 
 ```sh
