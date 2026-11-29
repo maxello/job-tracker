@@ -61,6 +61,7 @@ npm run dev             # http://localhost:3000
 ```sh
 npm test                # unit tests
 npm run test:db         # database tests
+npx playwright install chromium   # once, before the first e2e run
 npm run e2e             # end-to-end tests (Playwright)
 ```
 
