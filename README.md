@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Job Tracker
 
-## Getting Started
+A web app to track job applications: statuses, notes and a full history of status changes, with AI that fills in the form from a pasted job posting.
 
-First, run the development server:
+Live demo: https://job-tracker-rho-gules.vercel.app
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Demo
+
+https://github.com/user-attachments/assets/0ff474df-96e2-4204-af72-9190b7de7662
+
+## Screenshots
+
+![Application list with filters; "Show archived" is on, so an archived application shows](docs/screenshots/list.png)
+_List with search and filters. "Show archived" is on, so an archived application shows._
+
+![Kanban board](docs/screenshots/board.png)
+_Kanban board: move cards between columns with drag-and-drop._
+
+![New application form with the AI job posting parser](docs/screenshots/new-application.png)
+_New application form with the AI job posting parser._
+
+![Application detail page with status history](docs/screenshots/detail-history.png)
+_Detail page with the status history._
+
+<img src="docs/screenshots/list-mobile-dark.png" alt="Application list on mobile, dark theme" width="320">
+
+_Mobile, dark theme._
+
+## Features
+
+- Sign up and sign in with email and password (database sessions, rate-limited)
+- Create, edit and delete applications: company, role, job URL, location, level, stack, salary, notes
+- Five statuses (Wishlist, Applied, Interview, Offer, Rejected) with a timestamped history of every change
+- Kanban board by status, with drag-and-drop between columns
+- Search by company or role, filter by status and last updated date range
+- Archive applications to hide them from the list and board without losing their history
+- AI job posting parsing: paste a posting and the Claude API fills in the form
+- Per-user data isolation: every query is scoped to the signed-in user
+
+## Tech stack
+
+- Next.js 16, React 19, TypeScript
+- Prisma 7 + PostgreSQL (Neon)
+- Better Auth, Zod
+- Tailwind CSS 4
+- Vitest, Playwright
+- Anthropic SDK (Claude API)
+- Deployed on Vercel, CI on GitHub Actions
+
+## Running locally
+
+```sh
+npm install
+cp .env.example .env    # then fill it in, following the comments in .env.example
+npx prisma migrate deploy
+npm run dev             # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Running tests
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```sh
+npm test                # unit tests
+npm run test:db         # database tests
+npx playwright install chromium   # once, before the first e2e run
+npm run e2e             # end-to-end tests (Playwright)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`npm run test:db` and `npm run e2e` need a `.env.test` file with 3 keys:
 
-## Learn More
+- `DATABASE_URL`: a PostgreSQL database named `job_tracker_e2e`
+- `BETTER_AUTH_SECRET`
+- `BETTER_AUTH_URL=http://localhost:3100` (e2e binds port 3100)
 
-To learn more about Next.js, take a look at the following resources:
+The guard in `e2e/env.ts` refuses any other database or URL. Don't run `test:db` and `e2e` at the same time: they share the database.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`npm run eval` calls the real, paid Claude API.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Specification
 
-## Deploy on Vercel
+[SPEC.md](SPEC.md) is the full product spec and decision log.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+© 2026 maxello. All rights reserved.
