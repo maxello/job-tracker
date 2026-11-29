@@ -124,7 +124,9 @@ As a job seeker, I want to sign up and sign in, so that my applications are priv
   - A tab announces its user on every full page load and whenever its user
     changes after a client navigation (a Server Action redirect); it never
     announces in reply to another tab's announcement
-  - A tab showing the error page doesn't follow the account
+  - A tab showing the error page doesn't follow the account, and neither
+    does a tab on an unmatched URL (the root default not-found page, which
+    has no header)
   - Out of scope: a page restored from the back/forward cache in the same tab
 
 ### US-1 Add application (M1)
@@ -2614,10 +2616,16 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   and with it the component, is replaced); a tab that renders for the old
   user just after the switch posts the old id, so up-to-date tabs reload once
   more and every tab settles on the current session (reasoning, no guard).
-  Out of scope: a page restored from the back/forward cache in the same tab
-  (not "another open tab"); whether our pages are bfcache-eligible is
-  unverified. Rejected: a timestamp guard against stale messages; handling
-  `pageshow` with `persisted`
+  Also accepted (found in code review): a tab on an unmatched URL doesn't
+  follow the account. The root default not-found page renders outside the
+  `(main)` layout, so it has no header and no sync, but it shows no account
+  data or form, and the next navigation loads the right account. Out of
+  scope: a page restored from the back/forward cache in the same tab (not
+  "another open tab"); whether our pages are bfcache-eligible is unverified.
+  The e2e Back check runs with bfcache disabled (Playwright launches
+  Chromium with `--disable-back-forward-cache`, per the security review), so
+  it proves only that the history entry is replaced. Rejected: a timestamp
+  guard against stale messages; handling `pageshow` with `persisted`
 
 ## 11. End-to-end verification
 
