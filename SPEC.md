@@ -119,6 +119,15 @@ As a job seeker, I want to sign up and sign in, so that my applications are priv
   for no user, does a full page load of `/`. It then shows the new user's
   list, or the sign-in page after sign-out. Unsaved input in those tabs is
   lost. A tab that already shows the same user doesn't reload
+  - The full page load replaces the tab's current history entry, so Back
+    doesn't return to the old account's page in that tab
+  - A tab announces its user on every full page load and whenever its user
+    changes after a client navigation (a Server Action redirect); it never
+    announces in reply to another tab's announcement
+  - A tab showing the error page doesn't follow the account, and neither
+    does a tab on an unmatched URL (the root default not-found page, which
+    has no header)
+  - Out of scope: a page restored from the back/forward cache in the same tab
 
 ### US-1 Add application (M1)
 
@@ -2594,6 +2603,34 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   receives the new `userId` after a redirect from a Server Action
   (unmeasured), and whether `BroadcastChannel` messages reach other pages
   of one Playwright browser context (unmeasured)
+- 2026-11-29: open tabs details (US-0, M8; amends the 2026-11-29 "open tabs
+  follow the account" entry). The full load is `location.replace("/")`, not
+  `assign`: Back in that tab would otherwise reopen the old account's URL as
+  the new user (not-found or the sign-in redirect). A tab posts its `userId`
+  on mount and whenever the rendered `userId` changes, and never replies to a
+  received message, so tabs can't answer each other in a loop. The client
+  component is rendered by `UserMenu`, which already reads the session, so no
+  second read or `<Suspense>` boundary is added. Channel
+  `"job-tracker:account"`, payload `{ userId: string | null }`. Accepted: a
+  tab showing `error.tsx` doesn't follow the account (the `(main)` layout,
+  and with it the component, is replaced); a tab that renders for the old
+  user just after the switch posts the old id, so up-to-date tabs reload once
+  more and every tab settles on the current session (reasoning, no guard).
+  Also accepted (found in code review): a tab on an unmatched URL doesn't
+  follow the account. The root default not-found page renders outside the
+  `(main)` layout, so it has no header and no sync, but it shows no account
+  data or form, and the next navigation loads the right account. Out of
+  scope: a page restored from the back/forward cache in the same tab (not
+  "another open tab"); whether our pages are bfcache-eligible is unverified.
+  The e2e Back check runs with bfcache disabled (Playwright launches
+  Chromium with `--disable-back-forward-cache`, per the security review), so
+  it proves only that the history entry is replaced. Measured in Chrome 158
+  (production build): Back right after a sign-out in another tab lands on
+  `/sign-in`, and the old account's form doesn't come back. On Back, the
+  browser may restore typed text into a form that was loaded again for the
+  current session. Accepted: the header and the action use the current
+  session. Rejected: a timestamp
+  guard against stale messages; handling `pageshow` with `persisted`
 
 ## 11. End-to-end verification
 
