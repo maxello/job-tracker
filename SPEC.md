@@ -2624,7 +2624,12 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   "another open tab"); whether our pages are bfcache-eligible is unverified.
   The e2e Back check runs with bfcache disabled (Playwright launches
   Chromium with `--disable-back-forward-cache`, per the security review), so
-  it proves only that the history entry is replaced. Rejected: a timestamp
+  it proves only that the history entry is replaced. Measured in Chrome 158
+  (production build): Back right after a sign-out in another tab lands on
+  `/sign-in`, and the old account's form doesn't come back. On Back, the
+  browser may restore typed text into a form that was loaded again for the
+  current session. Accepted: the header and the action use the current
+  session. Rejected: a timestamp
   guard against stale messages; handling `pageshow` with `persisted`
 
 ## 11. End-to-end verification
