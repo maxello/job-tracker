@@ -113,6 +113,12 @@ As a job seeker, I want to sign up and sign in, so that my applications are priv
     a positive integer is ignored and the limit above applies. The email
     limit is never overridden. The variable is never set in production
     (section 9)
+- Open tabs follow the account (M8, decision log 2026-11-29): when the
+  signed-in user changes in one tab (sign-in, sign-up or sign-out), every
+  other open tab of the app whose page was loaded for a different user, or
+  for no user, does a full page load of `/`. It then shows the new user's
+  list, or the sign-in page after sign-out. Unsaved input in those tabs is
+  lost. A tab that already shows the same user doesn't reload
 
 ### US-1 Add application (M1)
 
@@ -795,8 +801,8 @@ lives in `src/lib/auth.ts`.
   - Required before the public deploy (M7): rate limiting for sign-in and sign-up,
     the sign-out behavior when the database fails, security headers (see the
     decision log)
-  - Required by the end of M8: open tabs react when the account changes (see Open
-    questions)
+  - Required by the end of M8: open tabs react when the account changes (see
+    the decision log, 2026-11-29, "open tabs follow the account")
 
 ## 9. Open questions
 
@@ -805,13 +811,6 @@ lives in `src/lib/auth.ts`.
   and `unrs-resolver` are "not yet covered by allowScripts". Today they run
   (the build and `migrate deploy` pass). A future npm major may block them,
   which would fail the build at `prisma`. To be decided in a separate change
-- How should other open tabs react when the account changes? The session cookie
-  is shared, but `UserMenu` sits in a layout that doesn't re-render on
-  navigation: a stale tab keeps the old email and the old list, while new actions
-  run as the new user. Proposed: a small client component posts the session's
-  `userId` through `BroadcastChannel`, and tabs with a different id call
-  `router.refresh()`. Deferred to M8: the case is rare and data isolation still
-  holds
 - How should the app announce a client navigation itself? Next's route
   announcer reads the first `h1` in the DOM, including hidden cached routes,
   so it often announces the wrong name or nothing (decision log,
@@ -2571,6 +2570,30 @@ start` falls back to the dev `.env` for any variable not set (Next docs,
   `overrides` entry for `effect` (forces a version `@prisma/config` wasn't
   released with), `npm audit fix` for `minimatch` alone (no runtime gain
   for a lockfile change now)
+- 2026-11-29: open tabs follow the account (US-0, M8; closes the section 9
+  open-tabs question). Mechanism: a small client component in the `(main)`
+  layout posts the session's `userId` (null without a session) through
+  `BroadcastChannel`; a tab whose own id differs does a full page load
+  (hard navigation) of `/`. Why a hard navigation, not `router.refresh()`
+  (the section 9 proposal): refresh keeps client state, so a half-filled
+  form from account A could be submitted as account B; a full load drops
+  all client state of the old account. Why `/`, not reloading the current
+  URL: another user's application page would give not-found. Why the
+  `userId` payload, not a bare "account changed" signal: one mechanism
+  covers sign-in, sign-up and sign-out without touching each auth flow, and
+  a tab of the same user doesn't reload. The `userId` is not a secret:
+  every request is authorized by the session, never by an id from the
+  client. Accepted: unsaved input in the other tabs is lost; without
+  JavaScript nothing changes (every navigation is already a full load, so
+  the header updates on the next click; reasoning); no fallback for
+  browsers without `BroadcastChannel` (support to be checked on MDN in the
+  feature plan); a tab open on `/sign-in` also moves to `/` when another
+  tab signs in. Rejected: `router.refresh()`; an "Account changed, reload"
+  banner (until clicked, the form still submits as the new user); a signal
+  without an id. To verify in the feature: whether the layout component
+  receives the new `userId` after a redirect from a Server Action
+  (unmeasured), and whether `BroadcastChannel` messages reach other pages
+  of one Playwright browser context (unmeasured)
 
 ## 11. End-to-end verification
 
